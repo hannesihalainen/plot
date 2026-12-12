@@ -1,6 +1,7 @@
 configs/
 configs_old/
-csv_data/
+csv_data/*
+!csv_data/csv_viewer.py
 output/
 output_old/
 __pycache__/
