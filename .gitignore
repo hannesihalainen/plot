@@ -1,0 +1,8 @@
+configs/
+configs_old/
+csv_data/
+output/
+output_old/
+__pycache__/
+raw_data/
+store/
