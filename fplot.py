@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 import include_exclude_matching
 import getfamily
 import scatterplot
@@ -10,10 +11,7 @@ def get_metadata(data, solver):
     return {"id":solver, "name": data.get_solver_name(solver)}
 
 def get_result(data, solver, test_path, test):
-    try:
-        return {**get_metadata(data, solver), **data.get_res_dict(solver, test_path, test)}
-    except (KeyError, TypeError):
-        return None
+    return {**get_metadata(data, solver), **data.results.get(solver, {}).get(test_path, {}).get(test, {})}
 
 def get_solver_metadatas(data, solver_list):
     return [get_metadata(data, solver) for solver in solver_list]
@@ -231,6 +229,8 @@ def plot(name, data, plot_data, plot_config, solvers_metadata, output_format):
 
 def plot_configured_plot(name, data, plot_config, output_format):
     solvers = plot_config.get("solvers", [])
+    if not solvers:
+        raise ValueError(f"plot '{plot_config.get('filename', '')}' has no [[plot.solvers]] section")
     solver_names = data.get_solver_names()
     plot_individual = eval(plot_config.get("plot_individual", "False"))
     plot_combined = eval(plot_config.get("plot_combined", "False"))

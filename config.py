@@ -344,7 +344,7 @@ def validate_config(config):
 
             require(isinstance(pair, dict), f"{pair_name} must be a table")
 
-            for key in ("x_include", "x_exclude", "y_include", "y_exclude"):
+            for key in ("include", "exclude"):
                 if key in pair:
                     check_string_list(pair[key], f"{pair_name}.{key}")
 
@@ -445,7 +445,7 @@ def save_solver_name_config(config_path, names):
         "[solver_names]",
     ]
     for solver, name in names.items():
-        lines.append(f"\"{solver}\" = \"{name}\"")
+        lines.append(f"{json.dumps(solver, ensure_ascii=False)} = {json.dumps(name, ensure_ascii=False)}")
 
     lines.append("")
 

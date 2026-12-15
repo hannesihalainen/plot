@@ -235,6 +235,14 @@ class Data:
         self.timestamp = obj.get("timestamp")
         self.stats_keys = stats_keys
 
+    def filter_solvers(self, include_solvers, exclude_solvers):
+        self.results = {
+            solver: solver_results
+            for solver, solver_results in self.results.items()
+            if include_exclude_matching.matches_pattern(solver, include_solvers, exclude_solvers)
+        }
+        self.solver_names = {k: v for k, v in self.solver_names.items() if k in self.results}
+
     def save_to_file(self, filename):
         filename = os.path.abspath(filename)
         directory = os.path.dirname(filename)
@@ -336,7 +344,7 @@ class Data:
             return limit + 4, "", self.ERROR_MISSING_TIME
 
         error = 0
-        user_time = result["user_time"]
+        user_time = result.get("user_time")
 
         if user_time is None:
             error |= self.ERROR_MISSING_TIME
@@ -421,9 +429,9 @@ class Data:
                     "runtime": runtime,
                     "answer": answer,
                     "error": error,
-                    "time_real": result["real_time"],
-                    "time_user": result["user_time"],
-                    "time_sys": result["sys_time"],
+                    "time_real": result.get("real_time") if result else None,
+                    "time_user": result.get("user_time") if result else None,
+                    "time_sys": result.get("sys_time") if result else None,
                 }
 
             row["answers_different"] = len(set(answers)) > 1
@@ -569,7 +577,7 @@ class Data:
 
                     # Use actual user time, capped at the timelimit.
                     user_time = data["time_user"]
-                    if user_time != "":
+                    if user_time is not None:
                         s["times"].append(min(user_time, self.timelimit))
 
             for solver in solvers:

@@ -32,7 +32,7 @@ def read_tar_xz(data, filename, include_solvers, exclude_solvers):
                 continue
 
             # Ignore everything outside results/.
-            if len(parts) < 4 or parts[0] != root or parts[1] != "results":
+            if len(parts) < 5 or parts[0] != root or parts[1] != "results":
                 continue
                 
             log_type = parts[-1]

@@ -30,8 +30,8 @@ def plot(name, filename, data, datakey_order, titles, x_range, y_range, title, l
     # Write sorted time points and corresponding solved counts.
     plot_commands = []
 
-    for key in datakey_order:
-        data_file = data_dir / f"{key}.dat"
+    for i, key in enumerate(datakey_order):
+        data_file = data_dir / f"group_{i}.dat"
         with data_file.open("w") as f:
             for x, y, z in data[key]:
                 f.write(f"{x} {y}\n")

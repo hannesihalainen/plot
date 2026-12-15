@@ -45,12 +45,13 @@ def load_data(name, include_solvers, exclude_solvers, force_load_raw=False):
     print("will load raw data from tar.xz")
 
     data = rdata.Data()
-    read_tar_xz.read_tar_xz(data, raw_file, include_solvers, exclude_solvers)
+    read_tar_xz.read_tar_xz(data, raw_file, ["*"], [])
 
     data.set_timestamp(raw_file.stat().st_mtime)
     print("loaded from tar.xz")
     print("will save to .json cache")
     data.save_to_file(json_file)
     print(".json cache stored")
+    data.filter_solvers(include_solvers, exclude_solvers)
     return data
 
