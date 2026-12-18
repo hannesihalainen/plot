@@ -24,6 +24,30 @@ def get_field(result, field):
     return result.get("stats", {}).get(field)
 
 
+def resolve_tics(axis_config, solvers_metadata, extra):
+    """Evaluate the optional axis tic settings.
+
+    tics:         [[label, position], ...]; label and position may contain {...} expressions.
+    tics_replace: if true, the tics replace gnuplot's automatic tics instead of being added to them.
+    tics_rotate:  rotation of the tic labels in degrees.
+
+    Returns {"tics": [(label, position), ...], "replace": bool, "rotate": float or None}.
+    """
+    tics = []
+    for entry in axis_config.get("tics", []):
+        if len(entry) != 2:
+            raise ValueError(f"invalid tics entry {entry!r}: expected [label, position]")
+        label = evaluate_expression(entry[0], solvers_metadata, extra)
+        position = float(evaluate_expression(entry[1], solvers_metadata, extra))
+        tics.append((label, position))
+    rotate = axis_config.get("tics_rotate")
+    return {
+        "tics": tics,
+        "replace": bool(axis_config.get("tics_replace", False)),
+        "rotate": None if rotate is None else float(rotate),
+    }
+
+
 def evaluate_expression(expression, solver_array, extra):
     #print("evaluate_experssion", expression)
     #print("solver_array:", solver_array)
@@ -92,8 +116,10 @@ def get_xyz_data(data, plot_config, solver_name_array):
     for test_path, tests in data.results[solver_name_array[0]].items():
         for test in tests:
             family = getfamily.get_family(test_path, test)
-            extra = {"timelimit": timelimit, "test": test, "test_path": test_path, "family": family}
             results = [get_result(data, solver_name, test_path, test) for solver_name in solver_name_array]
+            # First answer given by any of the plot's solvers ($0, $1, ...), or None.
+            answer = next((result["answer"] for result in results if result.get("answer") is not None), None)
+            extra = {"timelimit": timelimit, "test": test, "test_path": test_path, "family": family, "answer": answer}
 
             if not eval(evaluate_expression(filter_expression, results, extra)):
                 continue
@@ -176,6 +202,9 @@ def plot(name, data, plot_data, plot_config, solvers_metadata, output_format):
         print(f"Warning: invalid group_order '{group_order}' in line plot {name}. Using 'size'.")
         plot_groups_ordered = sorted(plot_data, key=lambda group: len(plot_data[group]), reverse=True)
    
+    x_tics = resolve_tics(x_config, solvers_metadata, extra)
+    y_tics = resolve_tics(y_config, solvers_metadata, extra)
+
     lines = []
     for line in plot_config.get("lines", []):
         line_values = {
@@ -207,6 +236,8 @@ def plot(name, data, plot_data, plot_config, solvers_metadata, output_format):
             y_label=evaluate_expression(y_config.get("label", ""), solvers_metadata, extra),
             logx=x_config.get("scale", "linear") == "log",
             logy=y_config.get("scale", "linear") == "log",
+            x_tics=x_tics,
+            y_tics=y_tics,
         )
     elif plot_type == "scatter":
         scatterplot.plot(
@@ -225,6 +256,8 @@ def plot(name, data, plot_data, plot_config, solvers_metadata, output_format):
             height=height,
             log_x=x_config.get("scale", "linear") == "log",
             log_y=y_config.get("scale", "linear") == "log",
+            x_tics=x_tics,
+            y_tics=y_tics,
         )
 
 def plot_configured_plot(name, data, plot_config, output_format):

@@ -13,7 +13,21 @@ def run(plt_file, output_dir=None):
     subprocess.run(["gnuplot", plt_file.name], cwd=output_dir or plt_file.parent, check=True)
 
 
-def plot(name, filename, data, datakey_order, titles, x_range, y_range, title, legend, type, width, height, x_label, y_label, logx, logy):
+def tics_commands(axis, tics):
+    """Gnuplot commands for the labelled tics resolved by fplot.resolve_tics."""
+    if not tics:
+        return []
+    commands = []
+    if tics.get("rotate") is not None:
+        commands.append(f"set {axis}tics rotate by {tics['rotate']!r} right")
+    if tics["tics"]:
+        entries = ", ".join(f"{_quote(label)} {float(position)!r}" for label, position in tics["tics"])
+        add = "" if tics["replace"] else "add "
+        commands.append(f"set {axis}tics {add}({entries})")
+    return commands
+
+
+def plot(name, filename, data, datakey_order, titles, x_range, y_range, title, legend, type, width, height, x_label, y_label, logx, logy, x_tics=None, y_tics=None):
     if type not in ("png", "pdf"):
         raise ValueError("type must be 'png' or 'pdf'")
 
@@ -77,6 +91,9 @@ def plot(name, filename, data, datakey_order, titles, x_range, y_range, title, l
 
     if logy:
         script.append("set logscale y")
+
+    script.extend(tics_commands("x", x_tics))
+    script.extend(tics_commands("y", y_tics))
 
     if legend:
         script.append("set key outside")

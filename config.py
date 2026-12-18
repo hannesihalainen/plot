@@ -184,17 +184,38 @@ include = ["*"]
 exclude = []
 
 
+# To give killed and unsupported runs their own "axis" outside the normal
+# runtime area, place killed runs at 2*timelimit and unsupported runs at
+# 4*timelimit by uncommenting the value, range and tics lines below,
+# and the matching [[plot.lines]] at the end of this plot.
 [plot.x]
 value = "{{$0.time}}"
+#value = "{{4*timelimit if $0.unsupported else (2*timelimit if $0.killed else $0.time)}}"
 scale = "log"
 label = "Runtime {{$0.name}} (s)"
 range = [0.1, "{{timelimit * 4}}"]
+#range = [0.1, "{{timelimit * 6}}"]
+# Labelled tics: [label, position]. Label and position may contain {{...}} expressions.
+# tics_replace = true replaces gnuplot's automatic tics (false: add to them).
+# tics_rotate rotates the tic labels (degrees).
+#tics = [["0.1", "0.1"], ["1", "1"], ["10", "10"], ["100", "100"], ["1000", "1000"],
+#        ["TL", "{{timelimit}}"], ["killed", "{{2*timelimit}}"], ["unsupported", "{{4*timelimit}}"]]
+#tics_replace = true
+#tics_rotate = 45
 
 [plot.y]
 value = "{{$1.time}}"
+#value = "{{4*timelimit if $1.unsupported else (2*timelimit if $1.killed else $1.time)}}"
 scale = "log"
 label = "Runtime {{$1.name}} (s)"
 range = [0.1, "{{timelimit * 4}}"]
+#range = [0.1, "{{timelimit * 6}}"]
+# Labelled tics: [label, position]. Label and position may contain {{...}} expressions.
+# tics_replace = true replaces gnuplot's automatic tics (false: add to them).
+# tics_rotate rotates the tic labels (degrees).
+#tics = [["0.1", "0.1"], ["1", "1"], ["10", "10"], ["100", "100"], ["1000", "1000"],
+#        ["TL", "{{timelimit}}"], ["killed", "{{2*timelimit}}"], ["unsupported", "{{4*timelimit}}"]]
+#tics_replace = true
 
 
 # Additional lines on the scatter plot
@@ -225,6 +246,24 @@ p1 = ["{{timelimit}}", "{{y_max}}"]
 [[plot.lines]]
 p0 = ["{{x_min}}", "{{timelimit}}"]
 p1 = ["{{x_max}}", "{{timelimit}}"]
+
+# Vertical and horizontal lines at 2*timelimit (killed).
+#[[plot.lines]]
+#p0 = ["{{2*timelimit}}", "{{y_min}}"]
+#p1 = ["{{2*timelimit}}", "{{y_max}}"]
+#
+#[[plot.lines]]
+#p0 = ["{{x_min}}", "{{2*timelimit}}"]
+#p1 = ["{{x_max}}", "{{2*timelimit}}"]
+
+# Vertical and horizontal lines at 4*timelimit (unsupported).
+#[[plot.lines]]
+#p0 = ["{{4*timelimit}}", "{{y_min}}"]
+#p1 = ["{{4*timelimit}}", "{{y_max}}"]
+#
+#[[plot.lines]]
+#p0 = ["{{x_min}}", "{{4*timelimit}}"]
+#p1 = ["{{x_max}}", "{{4*timelimit}}"]
 
 '''
 

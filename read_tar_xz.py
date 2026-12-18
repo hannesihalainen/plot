@@ -1,6 +1,7 @@
 import tarfile
 from pathlib import Path
 import include_exclude_matching
+import job_script_reader
 import log_reader
 
 
@@ -29,6 +30,19 @@ def read_tar_xz(data, filename, include_solvers, exclude_solvers):
                 f = tar.extractfile(member)
                 timelimit = int(f.read().strip())
                 data.set_timelimit(timelimit)
+                continue
+
+            # Read the solver command from a job script.
+            if len(parts) == 3 and parts[0] == root and parts[1] == "scripts" and parts[2].endswith(".sh"):
+                f = tar.extractfile(member)
+                if f is None:
+                    continue
+                script = f.read().decode("utf-8", errors="replace")
+                solver, command = job_script_reader.parse_job_script(script)
+                if solver is None or command is None:
+                    print(f"Warning: could not read solver command from {name}")
+                    continue
+                data.set_command(solver, command)
                 continue
 
             # Ignore everything outside results/.

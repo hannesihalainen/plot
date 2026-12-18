@@ -25,11 +25,13 @@ def load_data(name, include_solvers, exclude_solvers, force_load_raw=False):
             data = rdata.Data()
             data.load_from_file(json_file, include_solvers, exclude_solvers)
             if raw_file.exists():
-                if raw_file.stat().st_mtime <= data.timestamp:
+                if data.commands is None:
+                    print("cached json has no solver commands, will load raw data")
+                elif raw_file.stat().st_mtime <= data.timestamp:
                     print("loaded from json")
                     return data
-                    
-                print("loaded json, but raw data is newer, will load raw data")
+                else:
+                    print("loaded json, but raw data is newer, will load raw data")
             else:
                 print("raw data file does not exist, using cache")
                 return data

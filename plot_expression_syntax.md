@@ -76,6 +76,26 @@ Available variables:
   `$0.FIELD`              Field from the first solver result
   `$1.FIELD`              Field from the second solver result, when supplied
   `$2.FIELD` and onward   Further solver results, when supplied
+  `test`                  Instance name
+  `test_path`             Instance path
+  `family`                Benchmark family of the instance
+  `answer`                First answer of any of the solvers (`$0`, `$1`,
+                          ...), or `None` if no solver has an answer
+
+The same variables are available in the `x`/`y`/`z` `value` expressions
+and in the `group` expression, which are evaluated for each instance in
+the same way.
+
+`answer` is `"SAT"` or `"UNSAT"` for decision problems and the integer
+objective value for optimization problems (`o <int>` lines). Runs that
+end with `OPTIMUM FOUND`, `UNKNOWN` or `UNSUPPORTED` do not set an
+answer by themselves. Example, grouping a scatter plot by answer:
+
+``` toml
+group = "{answer}"
+# or, with a label for instances without an answer:
+group = "{answer if answer is not None else 'no answer'}"
+```
 
 ### Line plot filters
 
@@ -326,7 +346,43 @@ y:
 These are metadata references, not fields from a test's solver-result
 dictionary.
 
-## 11. Scope quick reference
+## 11. Axis tics
+
+An axis (`x` or `y`, in line and scatter plots) can define labelled
+tics with three optional keys:
+
+  Key              Meaning
+  ---------------- ---------------------------------------------------------
+  `tics`           List of `[label, position]` pairs
+  `tics_replace`   `true`: the tics replace gnuplot's automatic tics;
+                   `false` (default): they are added to the automatic tics
+  `tics_rotate`    Rotation of the tic labels in degrees
+
+Both the label and the position are evaluated as expressions, with the
+same variables as the scatter-line scope (`timelimit`, `min_x`/`max_x`,
+`min_y`/`max_y`, `x_min`/`x_max`, `y_min`/`y_max`) and the solver
+metadata (`$N.id`, `$N.name`). The position is converted to `float`.
+
+Example: put killed runs at `2*timelimit` and unsupported runs at
+`4*timelimit`, and label those positions:
+
+``` toml
+[plot.x]
+value = "{4*timelimit if $0.unsupported else (2*timelimit if $0.killed else $0.time)}"
+scale = "log"
+range = [0.1, "{timelimit * 6}"]
+tics = [["0.1", "0.1"], ["1", "1"], ["10", "10"], ["100", "100"], ["1000", "1000"],
+        ["TL", "{timelimit}"], ["killed", "{2*timelimit}"], ["unsupported", "{4*timelimit}"]]
+tics_replace = true
+tics_rotate = 45
+```
+
+With `tics_replace = false`, labels close to automatic tics may
+overlap them; on a log scale, positions such as `timelimit`,
+`2*timelimit` and `4*timelimit` are close together, so rotating the
+x-axis labels helps.
+
+## 12. Scope quick reference
 
   -------------------------------------------------------------------------------
   Variable        Filter      Line    After sort Axis range  Scatter    Scatter
@@ -364,7 +420,7 @@ dictionary.
   `$N.name`                                                            
   -------------------------------------------------------------------------------
 
-## 12. Practical notes
+## 13. Practical notes
 
 -   Use curly braces for expressions: `{$0.runtime}`, not `$0.runtime`.
 -   Solver indices are zero-based.

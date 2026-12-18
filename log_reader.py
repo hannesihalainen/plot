@@ -41,20 +41,20 @@ def read_log_o(test_path, test, solver, log_o, data):
 
         # Solver statistics.
         elif len(parts) >= 3 and parts[0] == "c" and parts[1] == "SOLVER-STATS":
+            # Accepted forms: "name: value" and "name value".
             stat = " ".join(parts[2:])
 
-            if ":" not in stat:
+            if ":" in stat:
+                stat_name, stat_value = stat.split(":", 1)
+            elif len(parts) >= 4:
+                stat_name, stat_value = parts[2], " ".join(parts[3:])
+            else:
                 print(f"Invalid solver statistic: {line}")
                 continue
 
-            stat_name, stat_value = stat.split(":", 1)
+            stat_name = stat_name.strip()
             stat_value = stat_value.strip()
-
-            try:
-                stat_value = stat_value
-                data.set_stat(solver, test_path, test, stat_name, stat_value)
-            except ValueError:
-                print(f"Invalid solver statistic: {line}")
+            data.set_stat(solver, test_path, test, stat_name, stat_value)
 
         else:
             pass

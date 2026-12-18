@@ -30,6 +30,9 @@ class Data:
         # Global insertion order of all statistic names.
         self.stats_keys = []
         self.tests = set()
+        # Solver command read from the run's job scripts: commands[solver].
+        # None means the cache predates commands and must be rebuilt.
+        self.commands = {}
 
     def set_root(self, root):
         self.root = root
@@ -51,6 +54,20 @@ class Data:
 
     def _get_existing_res_dict(self, solver, test_path, test):
         return self.results.get(solver, {}).get(test_path, {}).get(test, {})
+
+    def set_command(self, solver, command):
+        old = self.commands.get(solver)
+        if old is not None and old != command:
+            print(f"Warning: solver {solver!r} has several commands, keeping {old!r}, ignoring {command!r}")
+            return
+        self.commands[solver] = command
+
+    def get_command(self, solver):
+        return (self.commands or {}).get(solver)
+
+    def _filter_commands(self):
+        if self.commands is not None:
+            self.commands = {k: v for k, v in self.commands.items() if k in self.results}
 
     def set_solver_name(self, solver, solver_name):
         self.solver_names[solver]=solver_name
@@ -173,6 +190,7 @@ class Data:
                     del solver_results[path]
                     
         self.solver_names = {k: v for k, v in self.solver_names.items() if k in self.results}
+        self._filter_commands()
 
                     
     # ---------------------------------------------------------
@@ -185,6 +203,7 @@ class Data:
             "timelimit": self.timelimit,
             "timestamp": self.timestamp,
             "stats-keys": self.stats_keys,
+            "commands": self.commands,
             "results": self.results,
         }
 
@@ -199,6 +218,15 @@ class Data:
         stats_keys = obj.get("stats-keys")
         if not isinstance(stats_keys, list) or not all(isinstance(key, str) for key in stats_keys):
             raise ValueError("Invalid stats-keys")
+
+        # Caches written before commands were stored lack the key;
+        # keep None so that load_data can rebuild them from raw data.
+        commands = obj.get("commands")
+        if commands is not None and (
+            not isinstance(commands, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in commands.items())
+        ):
+            raise ValueError("Invalid commands")
 
         # Validate results[solver][path][test].
         for solver, solver_results in results.items():
@@ -234,6 +262,8 @@ class Data:
         self.timelimit = obj.get("timelimit")
         self.timestamp = obj.get("timestamp")
         self.stats_keys = stats_keys
+        self.commands = commands
+        self._filter_commands()
 
     def filter_solvers(self, include_solvers, exclude_solvers):
         self.results = {
@@ -242,6 +272,7 @@ class Data:
             if include_exclude_matching.matches_pattern(solver, include_solvers, exclude_solvers)
         }
         self.solver_names = {k: v for k, v in self.solver_names.items() if k in self.results}
+        self._filter_commands()
 
     def save_to_file(self, filename):
         filename = os.path.abspath(filename)
@@ -294,6 +325,12 @@ class Data:
             self.solver_names[new_solver] = data.solver_names[solver]
             
             merged[new_solver] = deepcopy(data.results[solver])
+
+            command = data.get_command(solver)
+            if command is not None:
+                if self.commands is None:
+                    self.commands = {}
+                self.commands[new_solver] = command
 
         self.results = merged
 
@@ -688,8 +725,25 @@ class Data:
 
             stats_filenames.append(stats_filename)
 
+        # -----------------------------------------------------
+        # commands.csv
+        # -----------------------------------------------------
+
+        commands_filename = os.path.join(dir_name, "commands.csv")
+
+        with open(commands_filename, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["solver", "name", "command"])
+            for solver in solvers:
+                writer.writerow([
+                    solver,
+                    self.solver_names.get(solver, solver),
+                    self.get_command(solver) or "",
+                ])
+
         return (
             results_filename,
             family_filename,
             stats_filenames,
+            commands_filename,
         )
